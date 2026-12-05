@@ -209,7 +209,6 @@ public/
   songs/         曲库与 MIDI
 scripts/         浏览器与场景 QA 脚本
 tests/           单元测试
-docs/            规格与设计说明
 ```
 
 ---
