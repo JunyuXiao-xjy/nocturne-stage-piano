@@ -1,0 +1,25 @@
+# Installed dependencies and generated builds
+node_modules/
+dist/
+verification/build*/
+playwright-report/
+test-results/
+
+# Local project memory stays in the workspace
+.workbuddy-ai/
+
+# User-provided score files must not enter source control
+public/songs/*.mid
+public/songs/*.midi
+# Only 海阔天空 is authorized for the public repository
+!public/songs/hai-kuo-tian-kong.mid
+
+# Failed-run diagnostic captures are local troubleshooting artifacts
+verification/*-failure.png
+
+# Local build, deployment and QA artifacts stay out of the repository
+dist-public*/
+.sites-release-*/
+.qa-assets/
+verification/
+.Nocturne Stage Piano.qoder.site

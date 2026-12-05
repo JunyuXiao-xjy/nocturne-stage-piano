@@ -1,0 +1,29 @@
+[
+  {
+    "id": "hai-kuo-tian-kong",
+    "title": "海阔天空（钢琴版）",
+    "artist": "Beyond",
+    "arranger": "待填写",
+    "file": "songs/hai-kuo-tian-kong.mid",
+    "builtin": true,
+    "initialBpm": 87
+  },
+  {
+    "id": "fa-ru-xue",
+    "title": "发如雪（钢琴版）",
+    "artist": "周杰伦",
+    "arranger": "待填写",
+    "file": "songs/fa-ru-xue.mid",
+    "builtin": true,
+    "initialBpm": 100
+  },
+  {
+    "id": "one-last-kiss",
+    "title": "One Last Kiss（钢琴版）",
+    "artist": "宇多田ヒカル",
+    "arranger": "Animenz",
+    "file": "songs/one-last-kiss.mid",
+    "builtin": true,
+    "initialBpm": 100
+  }
+]

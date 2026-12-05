@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#060505" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060505'/%3E%3Cpath d='M8 25V7l16 18V7' stroke='%23e6b566' stroke-width='2' fill='none'/%3E%3C/svg%3E" />
+    <meta name="description" content="钢琴舞台 Piano Stage：用电脑键盘弹奏 3D 三角钢琴，使用本地 Salamander 钢琴采样。Play a 3D grand piano with your keyboard and local Salamander samples." />
+    <title>钢琴舞台 Piano Stage — 3D 舞台钢琴</title>
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body data-flow="loading">
+    <a class="skip-link" href="#start-button" data-en="Skip to intro">跳至开场</a>
+    <div id="orientation-gate" class="orientation-gate" role="dialog" aria-modal="true" aria-labelledby="orientation-title" aria-describedby="orientation-copy" hidden>
+      <div class="orientation-card" tabindex="-1">
+        <div class="orientation-device" aria-hidden="true"><span class="orientation-screen"></span><span class="orientation-home"></span></div>
+        <h2 id="orientation-title"><span>为了获得最佳体验，请横屏使用</span><span lang="en">Please rotate your device</span></h2>
+        <p id="orientation-copy">旋转手机后即可继续 · Rotate to continue</p>
+      </div>
+    </div>
+    <main id="experience" class="stage" aria-label="钢琴舞台 / Piano Stage">
+      <div id="instrument-stage" class="instrument-stage">
+        <div id="scene-host" class="scene-host" tabindex="0" aria-label="3D 钢琴舞台 / 3D Piano Stage"></div>
+        <div id="piano" class="piano" role="group" aria-label="C1 到 C8 的 85 键钢琴，可横向滚动 / 85-key piano from C1 to C8, horizontally scrollable" tabindex="0" hidden></div>
+        <canvas id="flat-note-layer" class="flat-note-layer" aria-hidden="true" hidden></canvas>
+        <span id="transition-label" class="transition-label" aria-live="polite" hidden data-en="Camera transition…">镜头过渡中…</span>
+        <div class="stage-shade" aria-hidden="true"></div>
+        <div id="cinematic-blackout" class="cinematic-blackout" aria-hidden="true"></div>
+      </div>
+
+      <div class="ui-layer">
+        <header class="top-bar">
+          <button id="return-menu" class="back-button top-return" type="button" aria-label="返回菜单 / Back to menu" hidden>
+            <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="back-button-label" data-en="Back to Menu">返回菜单</span>
+          </button>
+          <div class="top-actions">
+            <button id="camera-toggle" class="text-button camera-toggle" type="button" aria-haspopup="dialog" aria-controls="camera-dialog" data-en="Adjust camera" hidden>调整视角</button>
+            <div id="view-switch" class="view-switch" role="group" aria-label="演奏视图 / Performance view" hidden>
+              <button id="view-3d" class="text-button" type="button" aria-pressed="true">3D</button>
+              <button id="view-flat" class="text-button" type="button" aria-pressed="false" data-en="Flat">平面</button>
+            </div>
+            <button id="more-toggle" class="text-button more-toggle" type="button" aria-label="更多选项 / More options" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu" popovertarget="more-menu">⋯</button>
+            <div id="more-menu" class="more-menu" popover>
+              <button id="more-close" class="back-button more-close" type="button" aria-label="返回 / Back">
+                <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span class="back-button-label" data-en="Back">返回</span>
+              </button>
+              <button id="sound-toggle" class="text-button" type="button" aria-pressed="true" data-en="Sound">声音</button>
+              <button id="bgm-toggle" class="text-button" type="button" aria-pressed="true" data-en="Music on">背景音乐 开</button>
+              <button id="labels-toggle" class="text-button" type="button" aria-pressed="true" data-en="Key labels">键位标签</button>
+              <button id="sustain-toggle" class="text-button" type="button" aria-pressed="false" data-en="Sustain" disabled>延音</button>
+              <button id="settings-toggle" class="text-button" type="button" aria-haspopup="dialog" aria-controls="settings-dialog" data-en="Settings">设置</button>
+              <button id="guide-menu-open" class="text-button guide-menu-entry" type="button" aria-haspopup="dialog" aria-controls="guide-dialog" data-en="Help and guide">使用说明</button>
+              <button id="credits-open" class="text-button credit-link" type="button" aria-haspopup="dialog" aria-controls="credits-dialog" data-en="About & credits">关于与署名</button>
+            </div>
+          </div>
+        </header>
+
+        <section id="loading-panel" class="opening-copy-block" aria-label="舞台载入状态 / Stage loading" hidden>
+          <p id="model-load-message" class="opening-sub loading-status" role="status" aria-live="polite" tabindex="-1" data-en="Loading the stage">舞台载入中</p>
+          <div class="loading-indicator">
+            <span class="loading-pulse" aria-hidden="true"></span>
+            <div id="loading-progress" class="loading-track" role="progressbar" aria-label="舞台载入进度 / Stage loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="loading-progress-fill"></span></div>
+            <span id="loading-percent" class="loading-percent" aria-hidden="true">0%</span>
+          </div>
+        </section>
+
+        <section id="intro-panel" class="opening-copy-block" aria-label="开场 / Intro" hidden>
+          <p id="opening-fallback" class="opening-fallback" role="status" data-en="The 3D stage is unavailable. You can still play the flat piano with real piano samples." hidden>3D 舞台暂不可用，仍可进入平面钢琴，使用真实钢琴采样弹奏。</p>
+        </section>
+
+        <div id="start-wrap" class="start-wrap" hidden>
+          <button id="start-button" class="text-button start-button" type="button" data-en="Click or press any key to enter">点击或按任意键进入</button>
+          <p id="intro-audio-message" class="start-note" role="status" aria-live="polite" tabindex="-1" data-en="Click to enable sound">点击进入以启用声音</p>
+        </div>
+
+        <section id="menu-panel" class="menu-panel" aria-label="选择模式 / Choose a mode">
+          <div class="home-layout">
+            <div id="brand-panel" class="brand-panel">
+              <svg class="brand-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                <path d="M5 8h30v24H5z" stroke="currentColor" stroke-width="1.4" />
+                <path d="M12.5 8v24M20 8v24M27.5 8v24" stroke="currentColor" stroke-width="1.2" />
+                <path d="M16.2 8v14h4.1V8M29.8 8v14h3.5V8" fill="rgba(230,181,102,.16)" stroke="currentColor" stroke-width="1.2" />
+              </svg>
+              <h1 data-en="Piano Stage">钢琴舞台</h1>
+            </div>
+            <div class="menu-column">
+              <div class="mode-list">
+                <button id="mode-free" class="mode-option" type="button" aria-label="自由弹奏 / Free Play">
+                  <span class="mode-title bilingual-text" data-en="Free Play"><span class="mode-title-zh">自由弹奏</span></span>
+                  <span class="mode-arrow" aria-hidden="true">›</span>
+                </button>
+                <button id="mode-score" class="mode-option mode-option-secondary" type="button" aria-label="识谱听曲 / Music Study">
+                  <span class="mode-title bilingual-text" data-en="Music Study"><span class="mode-title-zh">识谱听曲</span></span>
+                  <span class="mode-arrow" aria-hidden="true">›</span>
+                </button>
+              </div>
+              <p id="menu-message" class="menu-message" role="status" aria-live="polite"></p>
+              <p class="menu-footer">A QUIET MOMENT · V0.1.0</p>
+            </div>
+          </div>
+          <aside class="home-signature" aria-label="版本信息 / Build information">
+            <svg viewBox="0 0 24 32" fill="none" aria-hidden="true">
+              <path d="M7 3v13a5 5 0 0 0 10 0V3M12 21v8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+            <span>V0.1.0 · LOCAL EDITION</span>
+          </aside>
+        </section>
+
+        <section id="play-hud" class="play-hud" aria-label="演奏控制 / Performance controls">
+          <h2 id="mode-title" class="hud-title" data-en="Free Play">自由弹奏</h2>
+          <div id="play-status" class="play-status">
+            <span class="status-group"><output id="octave-display" aria-live="polite">C3–E5</output>
+              <button id="octave-down" class="text-button mini" type="button" aria-label="降低一个八度 / Octave down" title="降低一个八度（←） / Octave down (←)">←</button>
+              <button id="octave-up" class="text-button mini" type="button" aria-label="升高一个八度 / Octave up" title="升高一个八度（→） / Octave up (→)">→</button>
+            </span>
+            <div class="record-control">
+              <button id="record-toggle" class="text-button record-toggle" type="button" aria-label="录制演奏 / Record performance" aria-pressed="false"><span class="record-dot" aria-hidden="true"></span><span id="record-label">录制</span></button>
+              <button id="replay-toggle" class="text-button replay-toggle" type="button" aria-label="回放演奏 / Replay performance" data-en="Replay" hidden>回放</button>
+            </div>
+            <output id="record-status" class="record-status" role="status" aria-live="polite"></output>
+          </div>
+          <p id="piano-hint" class="piano-hint" role="status" data-en="Play with Z–M and Q–P" hidden>按 Z–M 与 Q–P 键弹奏</p>
+          <div id="rhythm-hud" class="rhythm-hud" hidden>
+            <output id="rhythm-combo" class="rhythm-combo" aria-live="polite"></output>
+            <span id="rhythm-judge" class="rhythm-judge" aria-hidden="true"></span>
+          </div>
+          <div id="quick-tips" class="quick-tips">
+            <div id="quick-tips-panel" class="quick-tips-panel" role="region" aria-labelledby="quick-tips-title" aria-hidden="true" inert>
+              <button id="quick-tips-close" class="back-button quick-tips-close" type="button" aria-label="返回 / Back">
+                <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span class="back-button-label" data-en="Back">返回</span>
+              </button>
+              <p id="quick-tips-title" class="eyebrow">QUICK TIPS</p>
+              <div class="quick-tip-row">
+                <kbd>Z</kbd><kbd>S</kbd><kbd>X</kbd><span>···</span>
+                <span class="quick-tip-copy" data-en="Play notes">弹奏音符</span>
+              </div>
+              <div class="quick-tip-row">
+                <kbd>←</kbd><kbd>→</kbd>
+                <span class="quick-tip-copy" data-en="Change octave">切换八度</span>
+              </div>
+              <div class="quick-tip-row">
+                <kbd class="wide-key">Space</kbd>
+                <span class="quick-tip-copy" data-en="Hold to sustain">按住延音</span>
+              </div>
+            </div>
+            <button id="quick-tips-toggle" class="quick-tips-toggle text-button" type="button" aria-expanded="false" aria-controls="quick-tips-panel" aria-label="快捷提示 / Quick tips" title="快捷提示 / Quick tips">?</button>
+          </div>
+        </section>
+
+        <div id="onboarding-layer" class="onboarding-layer" aria-label="新手提示 / Quick orientation" hidden>
+          <div id="onboarding-play" class="onboarding-tip onboarding-play" role="status">
+            <span class="onboarding-dot" aria-hidden="true"></span>
+            <p class="bilingual-text" data-en="Click a key or use your keyboard to play"><span>点击琴键或用键盘开始弹奏</span></p>
+          </div>
+          <div id="onboarding-camera" class="onboarding-tip onboarding-camera" role="status">
+            <span class="onboarding-dot" aria-hidden="true"></span>
+            <p class="bilingual-text" data-en="Switch or adjust your view here"><span>点击这里切换或调整视角</span></p>
+          </div>
+        </div>
+
+        <div id="cinematic-debug" class="cinematic-debug" aria-hidden="true" hidden>G1 / S1</div>
+
+        <section id="score-library" class="score-library" aria-label="曲库 / Song library" hidden>
+          <div class="library-head"><p class="eyebrow" data-en="Song Library">曲库</p></div>
+          <div id="song-list" class="song-list"></div>
+          <button id="import-midi" class="text-button import-midi" type="button" aria-label="导入 MIDI 文件 / Import a MIDI file"><span aria-hidden="true">＋</span><span data-en="Import a MIDI file">导入 MIDI 文件</span></button>
+          <input id="midi-input" type="file" accept=".mid,.midi" hidden />
+        </section>
+
+        <section id="score-study" class="score-study" aria-label="识谱听曲 / Music Study" hidden>
+          <div id="score-panel-shell" class="score-panel-shell">
+            <button id="score-fold-toggle" class="text-button score-fold-toggle" type="button" aria-label="收起音符条面板 / Collapse note bar panel" aria-expanded="true" aria-controls="score-panel"></button>
+            <div id="score-panel" class="score-panel">
+              <div class="score-head">
+                <div class="score-identity">
+                  <p id="score-status" class="score-status" role="status" data-en="Demo">示范</p>
+                  <h2 id="score-title" data-en="Song Title">曲名</h2>
+                </div>
+                <div class="score-controls">
+                  <div class="score-tempo" role="group" aria-label="节拍速度 / Tempo">
+                    <label class="tempo-readout" for="score-bpm-slider"><span aria-hidden="true">♩ =</span> <output id="score-bpm" for="score-bpm-slider">100</output><span class="tempo-unit">BPM</span></label>
+                    <button id="score-bpm-down" class="tempo-step" type="button" aria-label="降低 1 BPM / Decrease 1 BPM">−</button>
+                    <input id="score-bpm-slider" class="tempo-range" type="range" min="50" max="150" step="1" value="100" aria-label="节拍速度 / Tempo in BPM" aria-valuetext="100 BPM" />
+                    <button id="score-bpm-up" class="tempo-step" type="button" aria-label="升高 1 BPM / Increase 1 BPM">+</button>
+                  </div>
+                  <button id="prev-measure" class="text-button score-control" type="button" aria-label="上一小节 / Previous measure">‹</button>
+                  <button id="play-toggle" class="text-button score-control score-play" type="button" aria-pressed="false" aria-label="暂停示范播放 / Pause demo">❚❚</button>
+                  <button id="next-measure" class="text-button score-control" type="button" aria-label="下一小节 / Next measure">›</button>
+                  <button id="score-view-note" class="text-button score-control" type="button" aria-pressed="true" data-en="Note bar">音符条</button>
+                </div>
+              </div>
+              <div class="note-bar-wrap"><canvas id="note-bar" aria-label="音符条 / Falling-note timeline"></canvas></div>
+              <div class="score-foot">
+                <p id="score-hint" data-en="Listen to the demo, then select Follow and play the teal notes as they fall.">听完示范后，选择「跟弹」，在下落时弹奏青绿色音符。</p>
+                <button id="follow-toggle" class="text-button follow-toggle" type="button" data-en="Follow">跟弹</button>
+              </div>
+            </div>
+          </div>
+          <button id="back-library" class="back-button score-back" type="button" aria-label="返回曲库 / Back to library">
+            <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="back-button-label" data-en="Back to Library">返回曲库</span>
+          </button>
+          <div id="score-complete" class="score-complete glass-panel" role="dialog" aria-labelledby="result-title" hidden>
+            <p class="eyebrow" data-en="Performance Result">演奏结算</p>
+            <h2 id="result-title" class="score-complete-title" data-en="Complete">完成</h2>
+            <div class="result-grade-wrap"><span class="result-grade-label" data-en="Grade">评级</span><strong id="result-grade" class="result-grade">S</strong></div>
+            <dl class="result-stats">
+              <div><dt data-en="Accuracy">准确率</dt><dd id="result-accuracy">100.0%</dd></div>
+              <div><dt data-en="Max Combo">最大连击</dt><dd id="result-max-combo">0</dd></div>
+            </dl>
+            <div class="score-complete-actions">
+              <button id="score-replay" class="text-button" type="button" data-en="Play again">再来一次</button>
+              <button id="score-back-library" class="back-button" type="button" aria-label="返回曲库 / Back to library">
+                <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span class="back-button-label" data-en="Back to Library">返回曲库</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <button id="guide-open" class="guide-button" type="button" aria-haspopup="dialog" aria-controls="guide-dialog" aria-label="使用说明 / Help and guide">
+          <svg class="guide-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <circle cx="14" cy="14" r="11.5" stroke="currentColor" stroke-width="1.2" />
+            <path d="M10.8 10.4a3.3 3.3 0 0 1 6.4 1c0 2.2-3.2 2.4-3.2 4.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+            <circle cx="14" cy="19.2" r=".9" fill="currentColor" />
+          </svg>
+          <span data-en="Guide">使用说明</span>
+        </button>
+      </div>
+    </main>
+
+    <div id="theme-switcher" class="theme-switcher" hidden></div>
+
+    <dialog id="settings-dialog" class="text-dialog settings-dialog glass-panel" aria-labelledby="settings-title">
+      <div class="dialog-head">
+        <button id="settings-close" class="back-button" type="button" aria-label="关闭 / Close">
+          <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span class="back-button-label" data-en="Close">关闭</span>
+        </button>
+      </div>
+      <h2 id="settings-title" data-en="Sound & Quality">声音与画质</h2>
+      <label class="setting-row" for="key-bindings-toggle"><span data-en="Show Key Bindings">显示按键提示</span><input id="key-bindings-toggle" class="switch" type="checkbox" role="switch" checked aria-label="显示按键提示 / Show key bindings" /></label>
+      <label class="setting-row" for="cinematic-camera-toggle"><span data-en="Cinematic Camera">电影运镜</span><input id="cinematic-camera-toggle" class="switch" type="checkbox" role="switch" checked aria-label="电影运镜 / Cinematic camera" /></label>
+      <label class="setting-row" for="camera-focus-mode"><span data-en="Camera Focus">镜头对焦</span><select id="camera-focus-mode" aria-label="镜头对焦 / Camera focus"><option value="dynamic" selected>动态跟焦 / Dynamic Focus</option><option value="deep">全局清晰 / Deep Focus</option><option value="cinematic">氛围模糊 / Cinematic Blur</option><option value="manual">手动调节 / Manual Focus</option></select></label>
+      <div id="camera-focus-manual" class="focus-manual" hidden>
+        <label class="setting-row" for="camera-focus-distance"><span data-en="Focus distance">对焦距离</span><span class="focus-control"><input id="camera-focus-distance" type="range" min="1" max="20" step="0.1" value="5.5" aria-label="对焦距离 / Focus distance" /><output id="camera-focus-distance-value" for="camera-focus-distance">5.5 m</output></span></label>
+        <label class="setting-row" for="camera-focus-blur"><span data-en="Blur amount">模糊程度</span><span class="focus-control"><input id="camera-focus-blur" type="range" min="0" max="1" step="0.01" value="0.45" aria-label="模糊程度 / Blur amount" /><output id="camera-focus-blur-value" for="camera-focus-blur">45%</output></span></label>
+      </div>
+      <label class="setting-row" for="scene-theme"><span data-en="Scene theme">场景主题</span><select id="scene-theme" aria-label="场景主题 / Scene theme"><option value="classical" selected>古典剧院 / Classical Theater</option><option value="sunset">夕阳余晖 / Sunset</option><option value="cyberpunk">赛博朋克 / Cyberpunk</option></select></label>
+      <label class="setting-row" for="lighting-preset"><span data-en="Lighting preset">灯光预设</span><select id="lighting-preset" aria-label="灯光预设 / Lighting preset"><option value="studio">影棚默认 / Studio</option><option value="moonlight">静谧月色 / Moonlight</option><option value="cyberpunk">赛博朋克 / Cyberpunk</option><option value="golden">金色大厅 / Golden Hall</option><option value="sunset">夕阳斜照 / Sunset</option><option value="custom">自定义 / Custom</option></select></label>
+      <label class="setting-row" for="lighting-color"><span data-en="Spotlight color">聚光灯颜色</span><input id="lighting-color" class="color-control" type="color" value="#ffd9a8" aria-label="聚光灯颜色 / Spotlight color" /></label>
+      <label class="setting-row" for="lighting-intensity"><span data-en="Light intensity">灯光强度</span><span class="focus-control"><input id="lighting-intensity" type="range" min="0.2" max="1.8" step="0.01" value="1" aria-label="灯光强度 / Light intensity" /><output id="lighting-intensity-value" for="lighting-intensity">100%</output></span></label>
+      <label class="setting-row" for="lighting-beam"><span data-en="Beam width">光束粗细</span><span class="focus-control"><input id="lighting-beam" type="range" min="12" max="55" step="1" value="30" aria-label="光束粗细 / Beam width" /><output id="lighting-beam-value" for="lighting-beam">30°</output></span></label>
+      <label class="setting-row" for="volume"><span data-en="Master volume">总音量</span><input id="volume" type="range" min="0" max="1" step="0.01" value="0.72" aria-label="钢琴音量 / Piano volume" /></label>
+      <label class="setting-row" for="reverb-mode"><span data-en="Reverb space">空间混响</span><select id="reverb-mode" aria-label="空间混响 / Reverb space"><option value="studio">录音棚 / Studio</option><option value="church">大教堂 / Grand Church</option><option value="valley">空旷山谷 / Open Valley</option><option value="hall" selected>音乐厅 · 默认 / Hall · Default</option></select></label>
+      <label class="setting-row" for="scene-quality"><span data-en="Stage quality">舞台画质</span><select id="scene-quality" aria-label="舞台画质 / Stage quality"><option value="auto" selected>自动 / Auto</option><option value="high">高 / High</option><option value="medium">中 / Medium</option><option value="low">低 / Low</option></select></label>
+    </dialog>
+
+    <dialog id="camera-dialog" class="text-dialog camera-dialog glass-panel" aria-labelledby="camera-title">
+      <div class="dialog-head">
+        <button id="camera-close" class="back-button" type="button" aria-label="关闭 / Close">
+          <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span class="back-button-label" data-en="Close">关闭</span>
+        </button>
+        <p class="eyebrow">CAMERA VIEW</p>
+      </div>
+      <h2 id="camera-title" data-en="Adjust the 3D view">自由调整 3D 视角</h2>
+      <p class="settings-note" data-en="Left-drag empty space to rotate, scroll to zoom, and right-drag to pan. Clicking piano keys only plays notes. On a touch screen, tap keys to play, drag empty space with one finger to rotate, and use two fingers to zoom or pan.">左键拖拽空白舞台旋转，滚轮缩放，右键拖拽平移。点击琴键始终只弹奏；触屏点击琴键发声，单指滑动空白舞台转视角，双指缩放或平移。</p>
+      <label class="setting-row" for="camera-controls-toggle"><span data-en="Allow camera adjustment">允许调整视角</span><input id="camera-controls-toggle" type="checkbox" checked aria-label="允许拖拽调整视角 / Allow drag to adjust camera" /></label>
+      <p id="camera-readout" class="camera-readout" aria-live="off">Position: 0.27 / 2.35 / 3.55\nTarget: 0.27 / 1.95 / 0.28</p>
+      <div class="camera-axis-grid">
+        <label class="camera-axis" for="camera-x"><span data-en="Left / Right X">左右 X</span><input id="camera-x" type="range" min="-3" max="3" step="0.01" value="0.27" /><output id="camera-x-value">0.27</output></label>
+        <label class="camera-axis" for="camera-y"><span data-en="Height Y">高度 Y</span><input id="camera-y" type="range" min="2.05" max="4.2" step="0.01" value="3.3" /><output id="camera-y-value">3.3</output></label>
+        <label class="camera-axis" for="camera-z"><span data-en="Distance Z">距离 Z</span><input id="camera-z" type="range" min="0.8" max="6.5" step="0.01" value="4.4" /><output id="camera-z-value">4.4</output></label>
+        <label class="camera-axis" for="camera-target-x"><span data-en="Target X">目标 X</span><input id="camera-target-x" type="range" min="-0.5" max="0.5" step="0.01" value="0.27" /><output id="camera-target-x-value">0.27</output></label>
+        <label class="camera-axis" for="camera-target-y"><span data-en="Target Y">目标 Y</span><input id="camera-target-y" type="range" min="1" max="2.4" step="0.01" value="1.25" /><output id="camera-target-y-value">1.25</output></label>
+        <label class="camera-axis" for="camera-target-z"><span data-en="Target Z">目标 Z</span><input id="camera-target-z" type="range" min="-0.15" max="0.8" step="0.01" value="0.28" /><output id="camera-target-z-value">0.28</output></label>
+      </div>
+      <button id="camera-reset" class="text-button camera-reset" type="button" data-en="Reset camera">恢复默认视角</button>
+      <p id="camera-status" class="settings-note" role="status" aria-live="polite" data-en="Camera height, distance, and horizontal angle are limited to keep the view above the piano.">视角受到高度、距离和水平角度限制，不会转到钢琴底部。</p>
+    </dialog>
+
+    <dialog id="credits-dialog" class="text-dialog credits-dialog glass-panel" aria-labelledby="credits-title">
+      <div class="dialog-head">
+        <button id="credits-close" class="back-button" type="button" aria-label="关闭 / Close">
+          <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span class="back-button-label" data-en="Close">关闭</span>
+        </button>
+        <p class="eyebrow">ABOUT &amp; CREDITS</p>
+      </div>
+      <h2 id="credits-title" data-en="Every note has an origin.">每一颗音符，都有来处。</h2>
+      <section class="credit-block">
+        <p class="credit-category">01 / MODEL</p>
+        <h3>Grand Piano · Amatsukast</h3>
+        <p data-en="Original author: Amatsukast. Model: Grand Piano.">原作者：Amatsukast。模型名：Grand Piano。</p>
+        <p><a href="https://sketchfab.com/3d-models/grand-piano-159b0bd1ef114b32888d9d39885cac68" target="_blank" rel="noopener noreferrer" data-en="Original model on Sketchfab ↗">Sketchfab 原始模型 ↗</a></p>
+        <p data-en="License: CC BY-NC-SA 4.0.">许可：<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0 ↗</a></p>
+        <p data-en="Changes: split the keys, set animation pivots and optimize textures. Non-commercial use only; modified versions must use the same license.">修改：拆分琴键、设置动画轴心并优化贴图。非商业；修改版相同许可共享。</p>
+        <p class="credit-note" data-en="The 3D view uses this model. Animation angles follow each key's maxDeg limit. Mixed-angle combinations have not been fully collision-tested, so safety is not claimed for every combination.">3D 视图使用该模型。动画角度按每键 maxDeg 限制；混合限角组合未做完整碰撞复验，不宣称全部组合安全。</p>
+      </section>
+      <section class="credit-block">
+        <p class="credit-category">02 / SOUND</p>
+        <h3>Salamander Grand Piano · Alexander Holm</h3>
+        <p data-en="Sample author: Alexander Holm. Sample library: Salamander Grand Piano.">采样作者：Alexander Holm。采样库：Salamander Grand Piano。</p>
+        <p data-en="License: CC BY 3.0.">许可：<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0 ↗</a></p>
+        <p data-en="Source: Tonejs/audio · salamander.">来源：<a href="https://github.com/Tonejs/audio/tree/master/salamander" target="_blank" rel="noopener noreferrer">Tonejs/audio · salamander ↗</a></p>
+        <p data-en="This project uses 30 MP3 sample files. Their original bytes are unchanged; the MP3 files were not edited or re-encoded.">本项目选取 30 个 MP3 采样文件，原始文件字节保持不变，未对 MP3 文件进行编辑或重新编码。</p>
+      </section>
+      <p class="credits-bottom" data-en="This project is for non-commercial use only. Please retain author credits and the corresponding license notices.">本项目仅限非商业用途。请保留作者署名及相应许可说明。</p>
+    </dialog>
+
+    <dialog id="guide-dialog" class="text-dialog guide-dialog glass-panel" aria-labelledby="guide-title">
+      <div class="dialog-head guide-head">
+        <button id="guide-close" class="back-button" type="button" aria-label="关闭 / Close">
+          <svg class="back-button-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 5-7 7 7 7M8 12h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span class="back-button-label" data-en="Close">关闭</span>
+        </button>
+        <p class="eyebrow">PLAYER'S GUIDE</p>
+      </div>
+      <h2 id="guide-title" data-en="A simple guide to playing">用更少文字，找到演奏方式。</h2>
+      <div class="guide-tabs" role="tablist" aria-label="指南分类 / Guide sections">
+        <button id="guide-tab-keyboard" class="guide-tab" type="button" role="tab" aria-selected="true" aria-controls="guide-panel-keyboard" tabindex="0"><span aria-hidden="true">01</span><span data-en="Keyboard">键盘</span></button>
+        <button id="guide-tab-camera" class="guide-tab" type="button" role="tab" aria-selected="false" aria-controls="guide-panel-camera" tabindex="-1"><span aria-hidden="true">02</span><span data-en="Camera">视角</span></button>
+        <button id="guide-tab-modes" class="guide-tab" type="button" role="tab" aria-selected="false" aria-controls="guide-panel-modes" tabindex="-1"><span aria-hidden="true">03</span><span data-en="Modes & Music Study">模式与识谱听曲</span></button>
+        <button id="guide-tab-audio" class="guide-tab" type="button" role="tab" aria-selected="false" aria-controls="guide-panel-audio" tabindex="-1"><span aria-hidden="true">04</span><span data-en="Audio">声音</span></button>
+      </div>
+      <section id="guide-panel-keyboard" class="guide-panel" role="tabpanel" aria-labelledby="guide-tab-keyboard" tabindex="0">
+        <div class="guide-panel-inner">
+          <div class="guide-panel-heading"><p class="guide-number">KEYBOARD MAP</p><h3 data-en="Your keyboard is the piano.">电脑键盘，就是你的钢琴。</h3></div>
+          <div class="guide-keyboard-groups">
+            <div class="guide-keyboard-group">
+              <h4 class="guide-keyboard-label" data-en="Lower row · Z–/">低音区 · Z–/</h4>
+              <div class="piano-map" role="img" aria-label="低音区：Z 是最左侧 Do。白键 Z X C V B N M 逗号 句号 斜杠，黑键 S D G H J L 分号。Lower row: Z is the leftmost C.">
+                <div class="piano-white-keys" aria-hidden="true">
+                  <span class="piano-white-key"><kbd data-code="KeyZ">Z</kbd><span class="piano-note">C</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyX">X</kbd><span class="piano-note">D</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyC">C</kbd><span class="piano-note">E</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyV">V</kbd><span class="piano-note">F</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyB">B</kbd><span class="piano-note">G</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyN">N</kbd><span class="piano-note">A</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyM">M</kbd><span class="piano-note">B</span></span>
+                  <span class="piano-white-key"><kbd data-code="Comma">,</kbd><span class="piano-note">C</span></span>
+                  <span class="piano-white-key"><kbd data-code="Period">.</kbd><span class="piano-note">D</span></span>
+                  <span class="piano-white-key"><kbd data-code="Slash">/</kbd><span class="piano-note">E</span></span>
+                </div>
+                <kbd class="piano-black-key" style="--left:10%" data-code="KeyS" aria-hidden="true">S<span class="piano-note">C#</span></kbd>
+                <kbd class="piano-black-key" style="--left:20%" data-code="KeyD" aria-hidden="true">D<span class="piano-note">D#</span></kbd>
+                <kbd class="piano-black-key" style="--left:40%" data-code="KeyG" aria-hidden="true">G<span class="piano-note">F#</span></kbd>
+                <kbd class="piano-black-key" style="--left:50%" data-code="KeyH" aria-hidden="true">H<span class="piano-note">G#</span></kbd>
+                <kbd class="piano-black-key" style="--left:60%" data-code="KeyJ" aria-hidden="true">J<span class="piano-note">A#</span></kbd>
+                <kbd class="piano-black-key" style="--left:80%" data-code="KeyL" aria-hidden="true">L<span class="piano-note">C#</span></kbd>
+                <kbd class="piano-black-key" style="--left:90%" data-code="Semicolon" aria-hidden="true">;<span class="piano-note">D#</span></kbd>
+              </div>
+            </div>
+            <div class="guide-keyboard-group">
+              <h4 class="guide-keyboard-label" data-en="Upper row · Q–P">高音区 · Q–P</h4>
+              <div class="piano-map" role="img" aria-label="高音区：Q 是最左侧 Do。白键 Q W E R T Y U I O P，黑键 2 3 5 6 7 9 0。Upper row: Q is the leftmost C.">
+                <div class="piano-white-keys" aria-hidden="true">
+                  <span class="piano-white-key"><kbd data-code="KeyQ">Q</kbd><span class="piano-note">C</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyW">W</kbd><span class="piano-note">D</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyE">E</kbd><span class="piano-note">E</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyR">R</kbd><span class="piano-note">F</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyT">T</kbd><span class="piano-note">G</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyY">Y</kbd><span class="piano-note">A</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyU">U</kbd><span class="piano-note">B</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyI">I</kbd><span class="piano-note">C</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyO">O</kbd><span class="piano-note">D</span></span>
+                  <span class="piano-white-key"><kbd data-code="KeyP">P</kbd><span class="piano-note">E</span></span>
+                </div>
+                <kbd class="piano-black-key" style="--left:10%" data-code="Digit2" aria-hidden="true">2<span class="piano-note">C#</span></kbd>
+                <kbd class="piano-black-key" style="--left:20%" data-code="Digit3" aria-hidden="true">3<span class="piano-note">D#</span></kbd>
+                <kbd class="piano-black-key" style="--left:40%" data-code="Digit5" aria-hidden="true">5<span class="piano-note">F#</span></kbd>
+                <kbd class="piano-black-key" style="--left:50%" data-code="Digit6" aria-hidden="true">6<span class="piano-note">G#</span></kbd>
+                <kbd class="piano-black-key" style="--left:60%" data-code="Digit7" aria-hidden="true">7<span class="piano-note">A#</span></kbd>
+                <kbd class="piano-black-key" style="--left:80%" data-code="Digit9" aria-hidden="true">9<span class="piano-note">C#</span></kbd>
+                <kbd class="piano-black-key" style="--left:90%" data-code="Digit0" aria-hidden="true">0<span class="piano-note">D#</span></kbd>
+              </div>
+            </div>
+          </div>
+          <div class="guide-actions">
+            <div><kbd>←</kbd><kbd>→</kbd><span data-en="Octave">八度</span></div>
+            <div><kbd class="wide-key">Space</kbd><span data-en="Hold for sustain">按住延音</span></div>
+          </div>
+          <p class="guide-note" data-en="Z and Q both start on C. Press ← / → to change octave, or click the piano keys.">Z 与 Q 都从 C（Do）开始；按 ← / → 切换八度，也可以直接点击或轻触琴键。</p>
+        </div>
+      </section>
+      <section id="guide-panel-camera" class="guide-panel" role="tabpanel" aria-labelledby="guide-tab-camera" tabindex="0" hidden>
+        <div class="guide-panel-inner">
+          <div class="guide-panel-heading"><p class="guide-number">3D VIEW</p><h3 data-en="Move around the piano.">在钢琴周围自由观察。</h3></div>
+          <div class="guide-action-list">
+            <div class="guide-action-row"><span class="guide-gesture" aria-hidden="true">LMB</span><span class="guide-action-copy" data-en="Drag empty space to rotate">左键拖空白处旋转</span></div>
+            <div class="guide-action-row"><span class="guide-gesture" aria-hidden="true">↕</span><span class="guide-action-copy" data-en="Scroll to zoom">滚轮缩放</span></div>
+            <div class="guide-action-row"><span class="guide-gesture" aria-hidden="true">RMB</span><span class="guide-action-copy" data-en="Right-drag to pan">右键拖拽平移</span></div>
+            <div class="guide-action-row"><span class="guide-gesture" aria-hidden="true">1 / 2</span><span class="guide-action-copy" data-en="One finger rotates · two fingers zoom or pan">单指旋转 · 双指缩放或平移</span></div>
+          </div>
+          <p class="guide-note" data-en="Use Adjust camera in the top bar for sliders. Your view is saved; Reset camera restores the default.">顶部「调整视角」可精确调节。视角自动保存，点击「恢复默认视角」才会还原。</p>
+        </div>
+      </section>
+      <section id="guide-panel-modes" class="guide-panel" role="tabpanel" aria-labelledby="guide-tab-modes" tabindex="0" hidden>
+        <div class="guide-panel-inner">
+          <div class="guide-panel-heading"><p class="guide-number">TWO WAYS TO PLAY</p><h3 data-en="Play freely, or try Music Study.">自由演奏，或试试识谱听曲。</h3></div>
+          <div class="guide-action-list">
+            <div class="guide-action-row"><span class="guide-gesture word" aria-hidden="true">FREE</span><span class="guide-action-copy" data-en="Play the keyboard, mouse or touch keys freely">自由使用键盘、鼠标或触屏演奏</span></div>
+            <div class="guide-action-row"><span class="guide-gesture word" aria-hidden="true">MUSIC STUDY</span><span class="guide-action-copy" data-en="Choose a song, hear the demo, then select Follow and play the teal notes">选曲、听示范，再选择「跟弹」并弹奏青绿色音符</span></div>
+            <div class="guide-action-row"><span class="guide-gesture" aria-hidden="true">▶ / ❚❚</span><span class="guide-action-copy" data-en="Pause or resume the demo">暂停或继续示范</span></div>
+            <div class="guide-action-row"><span class="guide-gesture" aria-hidden="true">‹ / ›</span><span class="guide-action-copy" data-en="Move between measures">切换小节</span></div>
+            <div class="guide-action-row"><span class="guide-gesture word" aria-hidden="true">MIDI</span><span class="guide-action-copy" data-en="Import a local .mid or .midi song">导入本地 .mid 或 .midi 乐曲</span></div>
+          </div>
+          <p class="guide-note" data-en="Select Back to return to the menu and switch modes.">点击左上角「返回菜单」即可切换模式。</p>
+        </div>
+      </section>
+      <section id="guide-panel-audio" class="guide-panel" role="tabpanel" aria-labelledby="guide-tab-audio" tabindex="0" hidden>
+        <div class="guide-panel-inner">
+          <div class="guide-panel-heading"><p class="guide-number">SOUND CONTROLS</p><h3 data-en="Shape the room, not the keys.">调整声音，不影响琴键演奏。</h3></div>
+          <div class="guide-action-list">
+            <div class="guide-action-row"><span class="guide-gesture" aria-hidden="true">⋯</span><span class="guide-action-copy" data-en="Sound, background music and sustain">声音、背景音乐与延音</span></div>
+            <div class="guide-action-row"><span class="guide-gesture word" aria-hidden="true">MUSIC</span><span class="guide-action-copy" data-en="Background music only; piano keys keep working">仅控制背景音乐，琴键继续发声</span></div>
+            <div class="guide-action-row"><span class="guide-gesture word" aria-hidden="true">VOL</span><span class="guide-action-copy" data-en="Master volume and mute affect piano and music">总音量与静音同时影响钢琴和音乐</span></div>
+            <div class="guide-action-row"><span class="guide-gesture word" aria-hidden="true">REVERB</span><span class="guide-action-copy" data-en="Choose the room ambience in Settings">在设置中选择混响空间</span></div>
+          </div>
+          <p class="guide-note" data-en="Background music is built in. Local audio/BGM import is not supported; Import MIDI is for sheet music only.">背景音乐为内置程序化音乐，不支持导入本地音频或 BGM；「导入 MIDI」仅用于乐谱。</p>
+        </div>
+      </section>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
