@@ -7,6 +7,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "build:public": "tsc --noEmit && vite build --outDir dist-public-latest --emptyOutDir",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "build:icons": "node scripts/build-icons.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "node scripts/browser-qa.mjs",

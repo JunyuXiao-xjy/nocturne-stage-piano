@@ -19,6 +19,7 @@ verification/*-failure.png
 
 # Local build, deployment and QA artifacts stay out of the repository
 dist-public*/
+dist-standalone/
 .sites-release-*/
 .qa-assets/
 verification/
