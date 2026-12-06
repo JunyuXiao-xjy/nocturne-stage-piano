@@ -451,7 +451,25 @@ function setScoreCollapsed(collapsed: boolean): void {
   toggle.setAttribute('aria-expanded', String(!collapsed));
   setBilingualAria(toggle, collapsed ? '展开音符条面板' : '收起音符条面板', collapsed ? 'Expand note bar panel' : 'Collapse note bar panel');
   toggle.classList.toggle('is-collapsed', collapsed);
+  syncScoreScrollbar();
 }
+
+function syncScoreScrollbar(): void {
+  const panel = get('score-panel');
+  const track = get('score-scroll-track');
+  const thumb = get('score-scroll-thumb');
+  const range = panel.scrollHeight - panel.clientHeight;
+  const visible = range > 1 && !get('score-study').classList.contains('is-collapsed');
+  track.classList.toggle('is-visible', visible);
+  if (!visible) return;
+  const ratio = panel.clientHeight / panel.scrollHeight;
+  thumb.style.height = `${Math.max(24, Math.round(panel.clientHeight * ratio))}px`;
+  thumb.style.transform = `translateY(${Math.round(panel.scrollTop * ratio)}px)`;
+}
+
+get('score-panel').addEventListener('scroll', syncScoreScrollbar, { passive: true });
+window.addEventListener('resize', syncScoreScrollbar);
+new ResizeObserver(syncScoreScrollbar).observe(get('score-panel'));
 
 get('score-fold-toggle').addEventListener('click', () => {
   setScoreCollapsed(!get('score-study').classList.contains('is-collapsed'));
@@ -1151,6 +1169,7 @@ async function selectEntry(entry: LibraryEntry): Promise<void> {
   songPlayer.setBpm(song.bpm);
   updateScoreMeta(song);
   noteBar.render(song);
+  syncScoreScrollbar();
   renderLibrary();
   songPlayer.play();
 }

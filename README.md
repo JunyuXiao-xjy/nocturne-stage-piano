@@ -4,7 +4,7 @@
 
 ## 点开即玩
 
-**https://nocturne-piano-stage-joutm8afoz6.qoder.zone/**
+**https://piano-stage-live-fpgoiltaexv.qoder.zone/**
 
 备用镜像（HTTP · 8080 端口）：<http://47.110.57.166:8080/>
 
@@ -187,7 +187,7 @@ node scripts/build-standalone.mjs D:\某个位置\钢琴舞台.html
 - **Android（Chrome / Edge）**：打开站点 → 右上角菜单 →「安装应用」或「添加到主屏幕」。
 - **iPhone / iPad（Safari）**：打开站点 → 分享按钮 →「添加到主屏幕」。
 
-安装后从桌面图标启动，会以全屏横屏方式独立打开，首次加载完成后可离线使用。
+安装后从桌面图标启动，会以全屏横屏方式独立打开。离线缓存在第二次打开站点时写入，之后无网络也能打开并弹奏。
 
 ## 本地运行
 

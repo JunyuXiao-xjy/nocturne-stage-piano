@@ -1,4 +1,4 @@
-const CACHE = 'piano-stage-v1';
+const CACHE = 'piano-stage-v2';
 
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());

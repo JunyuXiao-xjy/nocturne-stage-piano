@@ -57,11 +57,12 @@ export class NoteBar {
     const width = this.requiredWidth();
     if (!width) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const height = this.scroll.clientHeight || 96;
     this.trackWidth = width;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(96 * dpr);
     this.canvas.style.width = `${width}px`;
-    this.canvas.style.height = '96px';
+    this.canvas.style.height = `${height}px`;
     this.context?.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
