@@ -1,11 +1,12 @@
 $ErrorActionPreference='Continue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
-$b='https://nocturne-piano-stage-joutm8afoz6.qoder.zone'
-$o='C:\piano'
+$b='https://piano-stage-live-fpgoiltaexv.qoder.zone'
+$s='C:\piano-next'
+$t='C:\piano'
 $files=@(
-'assets/index-BIn-S4Qh.css',
-'assets/index-CfzScHBV.js',
-'assets/scene3d-DjQNqKFJ.js',
+'assets/index-CWZbphMb.js',
+'assets/index-CWkG-bnP.css',
+'assets/scene3d-D1THn-ro.js',
 'audio/bgm/clair-de-lune.mp3',
 'audio/bgm/cyberpunk-electronic-synth.mp3',
 'audio/bgm/sunset-mozart-k331.mp3',
@@ -15,7 +16,12 @@ $files=@(
 'fonts/NotoSerifSC-5c3b739bb09b.woff2',
 'fonts/fonts.css',
 'hdri/brown_photostudio_01_1k.hdr',
+'icons/apple-touch-icon.png',
+'icons/icon-192.png',
+'icons/icon-512.png',
+'icons/icon-maskable-512.png',
 'index.html',
+'manifest.json',
 'models/keymap.json',
 'models/piano_keys.glb',
 'samples/A0.mp3',
@@ -53,20 +59,30 @@ $files=@(
 'songs/fa-ru-xue.mid',
 'songs/hai-kuo-tian-kong.mid',
 'songs/library.json',
-'songs/one-last-kiss.mid'
+'songs/one-last-kiss.mid',
+'sw.js'
 )
-New-Item -ItemType Directory -Path $o -Force | Out-Null
+if(Test-Path $s){ Remove-Item $s -Recurse -Force }
+New-Item -ItemType Directory -Path $s -Force | Out-Null
 $fail=New-Object System.Collections.ArrayList
 foreach($f in $files){
-  $d=Join-Path $o ($f -replace '/',[char]92)
+  $d=Join-Path $s ($f -replace '/',[char]92)
   $dir=Split-Path $d -Parent
   if(-not (Test-Path $dir)){ New-Item -ItemType Directory -Path $dir -Force | Out-Null }
   try{ Invoke-WebRequest -Uri ($b+'/'+$f) -OutFile $d -UseBasicParsing -TimeoutSec 300 }
   catch{ [void]$fail.Add($f) }
 }
-$p=Join-Path $o 'index.html'
+$p=Join-Path $s 'index.html'
 $c=[IO.File]::ReadAllText($p)
 $c=[regex]::Replace($c,'<script data-qoder-watermark[\s\S]*?</script>','')
 [IO.File]::WriteAllText($p,$c)
-$all=Get-ChildItem $o -Recurse -File
-Write-Output ('COUNT=' + $all.Count + ' BYTES=' + (($all | Measure-Object Length -Sum).Sum) + ' FAILED=' + ($fail -join '|'))
+$all=Get-ChildItem $s -Recurse -File
+$count=$all.Count
+$bytes=(($all | Measure-Object Length -Sum).Sum)
+if($fail.Count -gt 0 -or $count -ne $files.Count){
+  Write-Output ('ABORT COUNT=' + $count + '/' + $files.Count + ' BYTES=' + $bytes + ' FAILED=' + ($fail -join '|'))
+  return
+}
+robocopy $s $t /MIR /NFL /NDL /NJH /NJS /R:2 /W:2 | Out-Null
+$after=Get-ChildItem $t -Recurse -File
+Write-Output ('OK COUNT=' + $after.Count + ' BYTES=' + (($after | Measure-Object Length -Sum).Sum) + ' INDEX=' + (Get-Item (Join-Path $t 'index.html')).Length)
