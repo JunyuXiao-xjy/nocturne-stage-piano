@@ -25,6 +25,7 @@
   - [7. 手机与平板](#7-手机与平板)
 - [电脑上直接打开](#电脑上直接打开)
 - [安装为手机应用](#安装为手机应用)
+- [安卓离线安装包](#安卓离线安装包)
 - [本地运行](#本地运行)
 - [曲库说明](#曲库说明)
 - [项目结构](#项目结构)
@@ -188,6 +189,25 @@ node scripts/build-standalone.mjs D:\某个位置\钢琴舞台.html
 - **iPhone / iPad（Safari）**：打开站点 → 分享按钮 →「添加到主屏幕」。
 
 安装后从桌面图标启动，会以全屏横屏方式独立打开。离线缓存在第二次打开站点时写入，之后无网络也能打开并弹奏。
+
+## 安卓离线安装包
+
+`android/` 目录包含一个把整站打包进安卓安装包的工程：应用内启动一个只监听 `127.0.0.1` 的静态服务，把随包携带的 `dist` 资源用 `http://127.0.0.1:<随机端口>` 提供给 WebView，网站下线也能继续使用。
+
+```bash
+npm run build          # 先生成 dist/
+bash android/build.sh  # 生成 android/build/piano-stage-1.0.3.apk
+```
+
+- 应用申请了 `INTERNET` 权限，但只用于本机回环地址的静态服务；`shouldOverrideUrlLoading` 会拦掉一切非本地来源的跳转，运行时不会发起外发请求。
+- 静态服务显式绑定 IPv4 回环 `127.0.0.1`（`InetAddress.getLoopbackAddress()` 在部分安卓设备上返回 `::1`，会导致 WebView 连接被拒绝）。
+- 启动时会先向内置服务发一次真实请求做自检；若自检失败或 WebView 仍连不上，会自动退回 `shouldInterceptRequest` 资源拦截方式。两种方式都失败时，屏幕顶部会显示失败网址、错误码与自检结果。
+- 资源条目由 `android/tools/AddAssets.java` 写入，条目名统一使用正斜杠。**不要改回 `aapt2 link -A`**：aapt2 在 Windows 上会把资源写成 `assets/www\index.html` 这类反斜杠条目名，安卓 `AssetManager` 与 `ZipFile.getEntry` 都按正斜杠查找，设备上会表现为纯黑屏。`build.sh` 末尾会检查条目名，出现反斜杠或 `assets/www/` 条目数为 0 时直接让构建失败。
+- 安装包内含本机 `public/` 的全部内容，包括仓库未收录的另外两首 MIDI，请勿公开分发。
+- 签名密钥在 `android/keystore/`（`piano-stage.jks` 与 `password.txt`，已被 `.gitignore` 忽略）。后续升级必须使用同一密钥，否则手机会拒绝覆盖安装。
+- 建服务、读资源与自检都放在 `piano-boot` 后台线程里执行，主线程只负责把网址交给 WebView。**不要改回主线程启动**：`selfTest` 会做真实的 socket 连接，在主线程会抛 `NetworkOnMainThreadException`，表现为启动即崩溃、纯黑屏。
+- 页面本身做了旧版 WebView 兼容：不支持 `popover` 的内核（如 WebView 113）会退回 class 开关方式显示「⋯」菜单，避免菜单常驻或脚本报错。
+- 安装包已在 Android 14 模拟器（x86_64，WebView 113）上完成运行验证：启动、载入、开始界面、菜单、自由弹奏、平面视图、琴键发声、录制与电影回放、曲库与示范播放均正常，无崩溃日志。**尚未在实体手机上验证**。
 
 ## 本地运行
 

@@ -8,6 +8,7 @@ export class PerformanceRecorder {
   private phase: RecordingState['phase'] = 'idle';
   private events: RecordedEvent[] = [];
   private readonly held = new Map<number, RecordedEvent>();
+  private readonly recordedNotes = new Set<number>();
   private origin?: number;
   private duration = 0;
   private elapsed = 0;
@@ -27,6 +28,7 @@ export class PerformanceRecorder {
     if (this.phase !== 'idle') return;
     this.events = [];
     this.held.clear();
+    this.recordedNotes.clear();
     this.origin = undefined;
     this.duration = 0;
     this.elapsed = 0;
@@ -72,6 +74,7 @@ export class PerformanceRecorder {
     if (clear) {
       this.events = [];
       this.duration = 0;
+      this.recordedNotes.clear();
     }
     this.bus.emit('panic', undefined);
     this.emitState();
@@ -99,7 +102,7 @@ export class PerformanceRecorder {
     return {
       phase: this.phase,
       eventCount: this.events.length,
-      noteCount: new Set(this.events.filter(event => event.type === 'on').map(event => event.midi)).size,
+      noteCount: this.recordedNotes.size,
       duration: this.duration,
       elapsed: this.elapsed,
     };
@@ -138,6 +141,8 @@ export class PerformanceRecorder {
       if (!this.held.delete(event.midi)) return;
     }
     this.events.push(recorded);
+    if (type === 'on') this.recordedNotes.add(event.midi);
+    this.emitState();
   }
 
   private emit(event: RecordedEvent): void {

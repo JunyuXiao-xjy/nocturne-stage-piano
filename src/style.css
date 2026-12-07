@@ -369,6 +369,8 @@ body[data-flow="room"] .camera-toggle[hidden] { display: none; }
   backdrop-filter: blur(18px);
 }
 .more-menu:not(:popover-open) { display: none; }
+html.no-popover .more-menu { display: none; }
+html.no-popover .more-menu.is-open { display: flex; }
 .more-close { margin-bottom: 8px; }
 .more-menu .text-button { width: 100%; text-align: center; }
 .more-menu .text-button:hover { transform: none; }
@@ -543,6 +545,7 @@ body[data-flow="menu"] .top-return { display: none; }
 }
 .menu-column .eyebrow { display: none; }
 .mode-list { display: flex; flex-direction: column; align-items: flex-start; gap: 30px; }
+.install-button { margin-top: 18px; }
 .mode-option {
   position: relative;
   display: flex;
@@ -1705,6 +1708,7 @@ body.is-flat .quick-tips { bottom: 318px; }
   .menu-column { padding: 12px 14px; background: rgba(20, 20, 20, .22); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .menu-column::before { top: 12px; bottom: 12px; left: -10px; }
   .mode-list { gap: 6px; }
+  .install-button { margin-top: 4px; }
   .mode-option { min-height: 54px; padding: 4px 0 6px; }
   .mode-title { font-size: 24px; }
   .mode-title[data-en]::after { margin-top: .25em; font-size: 10px; }

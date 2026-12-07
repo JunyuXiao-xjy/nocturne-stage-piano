@@ -86,6 +86,19 @@ const quickTipsPanel = get<HTMLElement>('quick-tips-panel');
 const quickTipsToggle = get<HTMLButtonElement>('quick-tips-toggle');
 const moreToggle = get<HTMLButtonElement>('more-toggle');
 const moreMenu = get('more-menu');
+// 旧版 WebView 不支持 popover：那时用 class 开关菜单，避免菜单常驻遮挡画面。
+const popoverSupported = 'popover' in HTMLElement.prototype;
+if (!popoverSupported) document.documentElement.classList.add('no-popover');
+const isMoreMenuOpen = (): boolean =>
+  popoverSupported ? moreMenu.matches(':popover-open') : moreMenu.classList.contains('is-open');
+function closeMoreMenu(): void {
+  if (popoverSupported) {
+    moreMenu.hidePopover();
+    return;
+  }
+  moreMenu.classList.remove('is-open');
+  moreToggle.setAttribute('aria-expanded', 'false');
+}
 const dialogs = [settingsDialog, cameraDialog, creditsDialog, guideDialog];
 const hasOpenDialog = (): boolean => dialogs.some(dialog => dialog.open);
 const backdropPointerStarts = new WeakMap<HTMLDialogElement, boolean>();
@@ -471,6 +484,28 @@ get('score-panel').addEventListener('scroll', syncScoreScrollbar, { passive: tru
 window.addEventListener('resize', syncScoreScrollbar);
 new ResizeObserver(syncScoreScrollbar).observe(get('score-panel'));
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const installButton = get<HTMLButtonElement>('install-button');
+let installPrompt: BeforeInstallPromptEvent | null = null;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event as BeforeInstallPromptEvent;
+  installButton.hidden = false;
+});
+installButton.addEventListener('click', async () => {
+  const pending = installPrompt;
+  if (!pending) return;
+  installPrompt = null;
+  installButton.hidden = true;
+  await pending.prompt();
+  await pending.userChoice;
+});
+window.addEventListener('appinstalled', () => { installButton.hidden = true; });
+
 get('score-fold-toggle').addEventListener('click', () => {
   setScoreCollapsed(!get('score-study').classList.contains('is-collapsed'));
 });
@@ -485,7 +520,7 @@ function focusPresentation(): void {
 }
 
 function focusFlow(): void {
-  if (hasOpenDialog() || moreMenu.matches(':popover-open')) return;
+  if (hasOpenDialog() || isMoreMenuOpen()) return;
   const phase = flow.snapshot().phase;
   if (phase === 'room') focusPresentation();
   else if (phase === 'menu') requestAnimationFrame(() => get('mode-free').focus({ preventScroll: true }));
@@ -566,8 +601,14 @@ window.addEventListener('keydown', event => {
       focusPresentation();
       return;
     }
+    if (!popoverSupported && isMoreMenuOpen()) {
+      event.preventDefault();
+      closeMoreMenu();
+      focusFlow();
+      return;
+    }
     showHud();
-    if (!hasOpenDialog() && !moreMenu.matches(':popover-open')) bus.emit('panic', undefined);
+    if (!hasOpenDialog() && !isMoreMenuOpen()) bus.emit('panic', undefined);
   }
 });
 
@@ -679,26 +720,41 @@ get('bgm-toggle').addEventListener('click', () => {
   bgmOn = !bgmOn;
   syncBgm();
   bus.emit('bgm', bgmOn);
-  moreMenu.hidePopover();
+  closeMoreMenu();
   focusPresentation();
 });
 get('sustain-toggle').addEventListener('click', () => {
   input.setSustain(!input.snapshot().sustain);
-  moreMenu.hidePopover();
+  closeMoreMenu();
   focusPresentation();
 });
 
 moreToggle.addEventListener('toggle', () => {
-  moreToggle.setAttribute('aria-expanded', String(moreMenu.matches(':popover-open')));
-  if (moreMenu.matches(':popover-open')) closeQuickTips();
+  moreToggle.setAttribute('aria-expanded', String(isMoreMenuOpen()));
+  if (isMoreMenuOpen()) closeQuickTips();
   syncCinematicCamera();
 });
+if (!popoverSupported) {
+  moreToggle.addEventListener('click', () => {
+    const open = !moreMenu.classList.contains('is-open');
+    moreMenu.classList.toggle('is-open', open);
+    moreToggle.setAttribute('aria-expanded', String(open));
+    if (open) closeQuickTips();
+    syncCinematicCamera();
+  });
+  document.addEventListener('click', event => {
+    if (!isMoreMenuOpen()) return;
+    const target = event.target as Node;
+    if (moreMenu.contains(target) || moreToggle.contains(target)) return;
+    closeMoreMenu();
+  });
+}
 get('more-close').addEventListener('click', () => {
-  moreMenu.hidePopover();
+  closeMoreMenu();
   focusFlow();
 });
 get('settings-toggle').addEventListener('click', () => {
-  moreMenu.hidePopover();
+  closeMoreMenu();
   closeQuickTips();
   if (!settingsDialog.open) {
     if (isRoom()) { bus.emit('panic', undefined); bus.emit('inputEnabled', false); }
@@ -870,7 +926,7 @@ function setLabels(visible: boolean, persist = true): void {
 
 get('labels-toggle').addEventListener('click', () => {
   setLabels(!labelsOn);
-  moreMenu.hidePopover();
+  closeMoreMenu();
   focusPresentation();
 });
 get<HTMLInputElement>('key-bindings-toggle').addEventListener('change', event => {
@@ -899,7 +955,7 @@ function startOpening(): void {
 get('start-button').addEventListener('click', startOpening);
 
 get('credits-open').addEventListener('click', () => {
-  moreMenu.hidePopover();
+  closeMoreMenu();
   closeQuickTips();
   bus.emit('panic', undefined);
   bus.emit('inputEnabled', false);
@@ -949,7 +1005,7 @@ function closeQuickTips(): boolean {
 
 function setQuickTipsOpen(open: boolean): void {
   if (!open) { closeQuickTips(); return; }
-  if (!isRoom() || hasOpenDialog() || moreMenu.matches(':popover-open') || stage.getAttribute('aria-busy') === 'true') return;
+  if (!isRoom() || hasOpenDialog() || isMoreMenuOpen() || stage.getAttribute('aria-busy') === 'true') return;
   quickTips.classList.add('is-open');
   quickTipsPanel.setAttribute('aria-hidden', 'false');
   quickTipsPanel.inert = false;
